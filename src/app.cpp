@@ -1,5 +1,6 @@
 #include "board.h"
 #include "mags/mags.h"
+#include "display/display.h"
 
 const char appName[] = "mag-can";
 const char appVersionStr[] = "0.0.1";
@@ -42,12 +43,14 @@ void onTimerTick()
 void appTimer()
 {
     routineTick(&magsManager);
+    routineTick(&display.routine);
 }
 
 void appInit()
 {
     on(LED);
     magsManager.init();
+    displayInit();
 }
 
 void appLoop()
@@ -61,4 +64,5 @@ void appLoop()
     }
 
     magsManager.loop();
+    routineRun(&display.routine);
 }

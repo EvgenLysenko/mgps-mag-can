@@ -38,17 +38,24 @@ public:
 
     bool isReady() const { return HAL_I2C_GetState(hi2c) == HAL_I2C_STATE_READY; }
 
+    unsigned char tryWrite(unsigned char address, const unsigned char* message, unsigned short size);
+    unsigned char tryWrite(unsigned char address, unsigned char message) { return tryWrite(address, &message, 1); }
+
+    unsigned char tryRead(unsigned char address, unsigned short size, void (*onRxCplt)() = 0);
+    unsigned char tryRead8(unsigned char address, void (*onRxCplt)() = 0) { return tryRead(address, 1, onRxCplt); }
+
     unsigned char tryWriteTo8(unsigned char address, unsigned char regAddress, unsigned char message);
     unsigned char tryWriteTo16(unsigned char address, unsigned char regAddress, unsigned short message);
     unsigned char tryWriteTo(unsigned char address, unsigned char regAddress, const unsigned char* message, unsigned short size);
 
     unsigned char receiveFrom(unsigned char address, unsigned char regAddress, unsigned short size, void (*onRxCplt)() = 0);
     unsigned char receiveFromTo(unsigned char address, unsigned char regAddress, unsigned char* buf, unsigned short size, void (*onRxCplt)() = 0);
+
     const unsigned char* getRx() const { return rx; }
     unsigned short getRxLength() const { return rxReceived; }
 
-    unsigned char isReadyToSend() { return isReady() && txSendLeft == 0 && rxToReceive == 0; }
-    unsigned char isReceived() { return isReady() && (rxReceived && rxToReceive == 0); }
+    unsigned char isReadyToSend() const { return isReady() && txSendLeft == 0 && rxToReceive == 0; }
+    unsigned char isReceived() const { return isReady() && (rxReceived && rxToReceive == 0); }
 
     unsigned char getU8() const { return *rx; }
     unsigned short getU16() const { return rx[1] | (((unsigned short)rx[0]) << 8); }

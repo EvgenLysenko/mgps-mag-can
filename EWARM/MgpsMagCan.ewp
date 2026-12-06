@@ -1207,6 +1207,30 @@
             </file>
         </group>
         <group>
+            <name>display</name>
+            <file>
+                <name>$PROJ_DIR$\..\src\display\display.cpp</name>
+            </file>
+            <file>
+                <name>$PROJ_DIR$\..\src\display\display.h</name>
+            </file>
+            <file>
+                <name>$PROJ_DIR$\..\src\display\displayDraw.cpp</name>
+            </file>
+            <file>
+                <name>$PROJ_DIR$\..\src\display\displayInit.cpp</name>
+            </file>
+            <file>
+                <name>$PROJ_DIR$\..\src\display\displayWrite.cpp</name>
+            </file>
+            <file>
+                <name>$PROJ_DIR$\..\src\display\ssd1306_fonts.c</name>
+            </file>
+            <file>
+                <name>$PROJ_DIR$\..\src\display\ssd1306_fonts.h</name>
+            </file>
+        </group>
+        <group>
             <name>mags</name>
             <file>
                 <name>$PROJ_DIR$\..\src\mags\mags.cpp</name>

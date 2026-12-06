@@ -161,6 +161,83 @@ unsigned char I2cInterface::tryWriteTo16(unsigned char address, unsigned char re
     }
 }
 
+unsigned char I2cInterface::tryWrite(unsigned char address, const unsigned char* message, unsigned short size)
+{
+    if (!isReady())
+        return 0;
+
+    if (txSendLeft == 0) {
+        if (size > txSize)
+            size = txSize;
+
+        txSendLeft = size;
+
+        memcpy(tx, message, size);
+
+        HAL_StatusTypeDef result;
+
+        if (i2cMode == I2C_MODE_DMA)
+            result = HAL_I2C_Master_Transmit_DMA(hi2c, address, tx, size);
+        else if (i2cMode == EXTI_MODE_INTERRUPT)
+            result = HAL_I2C_Master_Transmit_IT(hi2c, address, tx, size);
+        else {
+            result = HAL_I2C_Master_Transmit(hi2c, address, tx, size, I2C_TIMOUT);
+            txSendLeft = 0;
+        }
+
+        if (result == HAL_OK) {
+            return 1;
+        }
+        else {
+            txSendLeft = 0;
+            return 0;
+        }
+    }
+    else {
+        return 0;
+    }
+}
+
+unsigned char I2cInterface::tryRead(unsigned char address, unsigned short size, void (*onRxCplt)())
+{
+    if (!isReady())
+        return 0;
+
+    if (rxToReceive == 0 && txSendLeft == 0) {
+        this->onRxCplt = onRxCplt;
+
+        rxReceived = 0;
+        rxToReceive = size;
+
+        HAL_StatusTypeDef result;
+
+        if (i2cMode == I2C_MODE_DMA)
+            result = HAL_I2C_Master_Receive_DMA(hi2c, address, rx, size);
+        else if (i2cMode == EXTI_MODE_INTERRUPT)
+            result = HAL_I2C_Master_Receive_IT(hi2c, address, rx, size);
+        else {
+            result = HAL_I2C_Master_Receive(hi2c, address, rx, size, I2C_TIMOUT);
+        }
+
+        if (result == HAL_OK) {
+            if (i2cMode == I2C_MODE_POLLING) {
+                rxReceived = rxToReceive;
+                rxToReceive = 0;
+            }
+
+            return 1;
+        }
+        else {
+            rxToReceive = 0;
+            return 0;
+        }
+    }
+    else {
+        return 0;
+    }
+}
+
+
 unsigned char I2cInterface::tryWriteTo(unsigned char address, unsigned char regAddress, const unsigned char* message, unsigned short size)
 {
     if (!isReady())

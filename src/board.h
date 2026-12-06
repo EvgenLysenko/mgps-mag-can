@@ -9,6 +9,7 @@ extern const char appVersionStr[];
 extern const uint16_t appVersionStrLength;
 
 #define MAGS_HI2C hi2c1
+#define DISPLAY_HI2C hi2c2
 
 #define LED     C, 13, L
 

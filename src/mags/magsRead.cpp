@@ -2,6 +2,7 @@
 #include "rm3100.h"
 #include "utils/TimeUtils.h"
 #include "common/I2cInterface.h"
+#include "board.h"
 
 extern I2cInterface magsI2cInterface;
 static Routine* const routine = &magsManager;
@@ -215,6 +216,7 @@ static void onMagDataReceived()
     MagsManager::mag->z = mz;
 
 
+    toggle(LED);
     //magsLogger.addMag(MagsManager::magIdx, TimeUtils::getTime(), mx, my, mz);
 
     //MagsManager::mag->received = true;
