@@ -12,7 +12,9 @@ static unsigned char magsTxBuf[TX_SIZE] = { 0 };
 
 I2cInterface magsI2cInterface(&MAGS_HI2C, I2cInterface::I2C_MODE_DMA, magsTxBuf, TX_SIZE, magsRxBuf, RX_SIZE);
 
-unsigned short MagsManager::ccr = 100; // 118-119 fps (f103 debud 100kHz)
+// CCR 100: 118/132 fps (f103 debud/opt speed 100kHz)
+// CCR 100: 182/208 fps (f103 debud/opt speed 400kHz)
+unsigned short MagsManager::ccr = 100;
 bool MagsManager::initIsFinished = false;
 
 MagsManager magsManager;
