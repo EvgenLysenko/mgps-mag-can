@@ -1,4 +1,5 @@
 #include "board.h"
+#include "mags/mags.h"
 
 const char appName[] = "mag-can";
 const char appVersionStr[] = "0.0.1";
@@ -28,6 +29,9 @@ void onTimerTick()
 
     if (++fpsCounter == 1000) {
         fpsCounter = 0;
+
+        magsManager.fps = magsManager.counter;
+        magsManager.counter = 0;
     }
 
     appTimer();
@@ -37,11 +41,13 @@ void onTimerTick()
 
 void appTimer()
 {
+    routineTick(&magsManager);
 }
 
 void appInit()
 {
     on(LED);
+    magsManager.init();
 }
 
 void appLoop()
@@ -53,4 +59,6 @@ void appLoop()
     else if (counter >= 900) {
         on(LED);
     }
+
+    magsManager.loop();
 }

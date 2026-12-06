@@ -189,7 +189,7 @@
                 <option>
                     <name>TrustZoneModes</name>
                     <version>0</version>
-                    <state>0</state>
+                    <state>1</state>
                 </option>
                 <option>
                     <name>OGAarch64Abi</name>
@@ -1109,7 +1109,13 @@
             <group>
                 <name>Core</name>
                 <file>
+                    <name>$PROJ_DIR$\..\Core\Src\dma.c</name>
+                </file>
+                <file>
                     <name>$PROJ_DIR$\..\Core\Src\gpio.c</name>
+                </file>
+                <file>
+                    <name>$PROJ_DIR$\..\Core\Src\i2c.c</name>
                 </file>
                 <file>
                     <name>$PROJ_DIR$\..\Core\Src\main.c</name>
@@ -1161,6 +1167,9 @@
                 <name>$PROJ_DIR$\..\Drivers\STM32F1xx_HAL_Driver\Src\stm32f1xx_hal_gpio_ex.c</name>
             </file>
             <file>
+                <name>$PROJ_DIR$\..\Drivers\STM32F1xx_HAL_Driver\Src\stm32f1xx_hal_i2c.c</name>
+            </file>
+            <file>
                 <name>$PROJ_DIR$\..\Drivers\STM32F1xx_HAL_Driver\Src\stm32f1xx_hal_pwr.c</name>
             </file>
             <file>
@@ -1183,6 +1192,51 @@
             <name>common</name>
             <file>
                 <name>$PROJ_DIR$\..\src\common\_useful_gpio.h</name>
+            </file>
+            <file>
+                <name>$PROJ_DIR$\..\src\common\I2cInterface.cpp</name>
+            </file>
+            <file>
+                <name>$PROJ_DIR$\..\src\common\I2cInterface.h</name>
+            </file>
+            <file>
+                <name>$PROJ_DIR$\..\src\common\routine.c</name>
+            </file>
+            <file>
+                <name>$PROJ_DIR$\..\src\common\routine.h</name>
+            </file>
+        </group>
+        <group>
+            <name>mags</name>
+            <file>
+                <name>$PROJ_DIR$\..\src\mags\mags.cpp</name>
+            </file>
+            <file>
+                <name>$PROJ_DIR$\..\src\mags\mags.h</name>
+            </file>
+            <file>
+                <name>$PROJ_DIR$\..\src\mags\magsInit.cpp</name>
+            </file>
+            <file>
+                <name>$PROJ_DIR$\..\src\mags\magsInit.h</name>
+            </file>
+            <file>
+                <name>$PROJ_DIR$\..\src\mags\magsInitCcr.cpp</name>
+            </file>
+            <file>
+                <name>$PROJ_DIR$\..\src\mags\magsRead.cpp</name>
+            </file>
+            <file>
+                <name>$PROJ_DIR$\..\src\mags\rm3100.h</name>
+            </file>
+        </group>
+        <group>
+            <name>utils</name>
+            <file>
+                <name>$PROJ_DIR$\..\src\utils\TimeUtils.cpp</name>
+            </file>
+            <file>
+                <name>$PROJ_DIR$\..\src\utils\TimeUtils.h</name>
             </file>
         </group>
         <file>
