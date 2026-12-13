@@ -57,9 +57,9 @@ void Error_Handler(void);
 /* USER CODE END EFP */
 
 /* Private defines -----------------------------------------------------------*/
-#define ROUTINE_TIM_FREQUENCY 8000000
-#define ROUTINE_TIM_PSC 0
-#define ROUTINE_TIM_PERIOD 7999
+#define ROUTINE_TIM_PERIOD 8999
+#define ROUTINE_TIM_FREQUENCY 72000000
+#define ROUTINE_TIM_PSC 7
 
 /* USER CODE BEGIN Private defines */
 

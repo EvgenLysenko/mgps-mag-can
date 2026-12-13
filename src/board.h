@@ -11,6 +11,7 @@ extern const uint16_t appVersionStrLength;
 #define MAGS_HI2C hi2c1
 #define DISPLAY_HI2C hi2c2
 
-#define LED     C, 13, L
+//#define LED     C, 13, L
+#define LED     B, 2, L
 
 #endif//__BOARD_H__

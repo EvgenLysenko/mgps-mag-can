@@ -189,7 +189,7 @@
                 <option>
                     <name>TrustZoneModes</name>
                     <version>0</version>
-                    <state>1</state>
+                    <state>0</state>
                 </option>
                 <option>
                     <name>OGAarch64Abi</name>
@@ -233,6 +233,9 @@
                     <name>CCDefines</name>
                     <state>USE_HAL_DRIVER</state>
                     <state>STM32F103xB</state>
+                    <state>MGPS_CAN_SLAVE</state>
+                    <state>MGPS_CAN_MASTER_</state>
+                    <state>MGPS_CAN_LOOPBACK_</state>
                 </option>
                 <option>
                     <name>CCPreprocFile</name>
@@ -293,7 +296,7 @@
                 <option>
                     <name>CCAllowList</name>
                     <version>1</version>
-                    <state>00000000</state>
+                    <state>11111110</state>
                 </option>
                 <option>
                     <name>CCDebugInfo</name>
@@ -374,7 +377,7 @@
                 </option>
                 <option>
                     <name>CCOptLevel</name>
-                    <state>0</state>
+                    <state>3</state>
                 </option>
                 <option>
                     <name>CCOptStrategy</name>
@@ -383,7 +386,7 @@
                 </option>
                 <option>
                     <name>CCOptLevelSlave</name>
-                    <state>0</state>
+                    <state>3</state>
                 </option>
                 <option>
                     <name>CCPosIndRopi</name>
@@ -1109,6 +1112,9 @@
             <group>
                 <name>Core</name>
                 <file>
+                    <name>$PROJ_DIR$\..\Core\Src\can.c</name>
+                </file>
+                <file>
                     <name>$PROJ_DIR$\..\Core\Src\dma.c</name>
                 </file>
                 <file>
@@ -1144,6 +1150,9 @@
             <name>STM32F1xx_HAL_Driver</name>
             <file>
                 <name>$PROJ_DIR$\..\Drivers\STM32F1xx_HAL_Driver\Src\stm32f1xx_hal.c</name>
+            </file>
+            <file>
+                <name>$PROJ_DIR$\..\Drivers\STM32F1xx_HAL_Driver\Src\stm32f1xx_hal_can.c</name>
             </file>
             <file>
                 <name>$PROJ_DIR$\..\Drivers\STM32F1xx_HAL_Driver\Src\stm32f1xx_hal_cortex.c</name>
@@ -1188,6 +1197,18 @@
     </group>
     <group>
         <name>src</name>
+        <group>
+            <name>can</name>
+            <file>
+                <name>$PROJ_DIR$\..\src\can\loopback.cpp</name>
+            </file>
+            <file>
+                <name>$PROJ_DIR$\..\src\can\master.cpp</name>
+            </file>
+            <file>
+                <name>$PROJ_DIR$\..\src\can\slave.cpp</name>
+            </file>
+        </group>
         <group>
             <name>common</name>
             <file>

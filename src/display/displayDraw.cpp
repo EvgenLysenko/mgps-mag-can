@@ -1,6 +1,10 @@
 #include "display.h"
-#include "mags/mags.h"
 #include <string.h>
+
+uint16_t displayValue;
+int16_t mx = 0;
+int16_t my = 0;
+int16_t mz = 0;
 
 typedef unsigned char u8;
 typedef short s16;
@@ -108,16 +112,52 @@ static void drawWeight()
     routineNextWait(routine, drawBattaryVoltage, 2);
 }
 
-static void drawBattaryVoltage()
+static void drawMz()
 {
     char str[10] = { 0 };
 
-    int length = format_s32(str, magsManager.fps);
-    displayDrawString(20, SSD1306_HEIGHT - Font_11x18.height - 1, str, length, &Font_11x18, 1);
+    int length = format_s32(str, mz);
+    displayDrawString(Font_7x10.width * 2 *  4 + 1, Font_11x18.height, str, length, &Font_7x10, 1);
 
     displaySetPixel(curX, curY, 1);
 
     routineNextWait(routine, displayDrawFinish, 2);
+}
+
+static void drawMy()
+{
+    char str[10] = { 0 };
+
+    int length = format_s32(str, my);
+    displayDrawString(Font_7x10.width * 4 + 1, Font_11x18.height, str, length, &Font_7x10, 1);
+
+    displaySetPixel(curX, curY, 1);
+
+    routineNextWait(routine, drawMz, 2);
+}
+
+static void drawMx()
+{
+    char str[10] = { 0 };
+
+    int length = format_s32(str, mx);
+    displayDrawString(0, Font_11x18.height, str, length, &Font_7x10, 1);
+
+    displaySetPixel(curX, curY, 1);
+
+    routineNextWait(routine, drawMy, 2);
+}
+
+static void drawBattaryVoltage()
+{
+    char str[10] = { 0 };
+
+    int length = format_s32(str, displayValue);
+    displayDrawString(5, 0, str, length, &Font_11x18, 1);
+
+    displaySetPixel(curX, curY, 1);
+
+    routineNextWait(routine, drawMx, 2);
 }
 
 static void displayDrawFinish()

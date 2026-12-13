@@ -2,12 +2,22 @@
 #include "mags/mags.h"
 #include "display/display.h"
 
+void canTimer();
+void canInit();
+void canLoop();
+
+#ifdef MGPS_CAN_MASTER
+extern uint16_t displayValue;
+uint16_t canDataCounter = 0;
+uint16_t canDataFps = 0;
+#endif
+
 const char appName[] = "mag-can";
 const char appVersionStr[] = "0.0.1";
 const uint16_t appVersionStrLength = sizeof(appVersionStr) - 1;
 
 uint32_t timerTick = 0;
-uint16_t counter = 0;
+static uint16_t counter = 0;
 
 extern "C" {
 void onTimerTick();
@@ -33,6 +43,12 @@ void onTimerTick()
 
         magsManager.fps = magsManager.counter;
         magsManager.counter = 0;
+
+#ifdef MGPS_CAN_MASTER
+        canDataFps = canDataCounter;
+        canDataCounter = 0;
+        displayValue = canDataFps;
+#endif
     }
 
     appTimer();
@@ -40,10 +56,14 @@ void onTimerTick()
     ++counter;
 }
 
+void Request_Slave_Data(uint32_t slave_id);
+
 void appTimer()
 {
     routineTick(&magsManager);
     routineTick(&display.routine);
+
+    canTimer();
 }
 
 void appInit()
@@ -51,6 +71,7 @@ void appInit()
     on(LED);
     magsManager.init();
     displayInit();
+    canInit();
 }
 
 void appLoop()
@@ -65,4 +86,5 @@ void appLoop()
 
     magsManager.loop();
     routineRun(&display.routine);
+    canLoop();
 }
