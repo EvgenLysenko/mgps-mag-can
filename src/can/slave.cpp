@@ -1,30 +1,39 @@
 #include "board.h"
 #include "can.h"
+#include "canCommands.h"
 #include "mags/mags.h"
 
 #ifdef MGPS_CAN_SLAVE
+
+Routine canRoutine;
+Routine* const routine = &canRoutine;
+
+uint16_t canRequestId = 0;
 
 extern uint16_t displayValue;
 extern int16_t mx;
 extern int16_t my;
 extern int16_t mz;
+extern uint16_t timeoutCounter;
 
 /* USER CODE BEGIN PV */
-static CAN_RxHeaderTypeDef RxHeader;
-static uint8_t RxData[8];
+static CAN_RxHeaderTypeDef rxHeader;
+static uint8_t rxData[8];
 
-static CAN_TxHeaderTypeDef TxHeader;
-static uint8_t TxData[8];
-static uint32_t TxMailbox;
+static CAN_TxHeaderTypeDef txHeader;
+static uint8_t txData[8];
+static uint32_t txMailbox;
 /* USER CODE END PV */
 
-void CAN_Slave_Init(void) {
-    // 1. Configure Filter to accept ID 0x101 (both Data and Remote frames)
+static void onCanRequested();
+
+void CAN_Slave_Init(void)
+{
     CAN_FilterTypeDef sFilterConfig;
     sFilterConfig.FilterBank = 0;
     sFilterConfig.FilterMode = CAN_FILTERMODE_IDMASK;
     sFilterConfig.FilterScale = CAN_FILTERSCALE_32BIT;
-    sFilterConfig.FilterIdHigh = (0x101 << 5);      // Standard ID 0x101
+    sFilterConfig.FilterIdHigh = (0x100 << 5);
     sFilterConfig.FilterIdLow = 0x0000;
     sFilterConfig.FilterMaskIdHigh = (0x7FF << 5);  // Match all 11 bits strictly
     sFilterConfig.FilterMaskIdLow = 0x0000;
@@ -43,8 +52,6 @@ void CAN_Slave_Init(void) {
         Error_Handler();
     }
 }
-
-unsigned char txCounter = 0;
 
 static inline unsigned char toFirst(const int16_t value)
 {
@@ -67,51 +74,127 @@ static inline int16_t fromBuf2i16(const unsigned char* buf)
     return (int16_t)(buf[0] | (buf[1] << 8));
 }
 
-// 3. Interrupt Callback: Fires when Master requests ID 0x101
-void HAL_CAN_RxFifo0MsgPendingCallback(CAN_HandleTypeDef *hcan) {
-    if (HAL_CAN_GetRxMessage(hcan, CAN_RX_FIFO0, &RxHeader, RxData) == HAL_OK) {
+static inline uint16_t fromBuf2u16(const unsigned char* buf)
+{
+    return (uint16_t)(buf[0] | (buf[1] << 8));
+}
 
-        // Check if it is a Remote Request for ID 0x101
-        if (RxHeader.StdId == 0x101 && RxHeader.RTR == CAN_RTR_REMOTE) {
-            // Prepare reply Data Frame
-            TxHeader.StdId = 0x201;
-            TxHeader.ExtId = 0;
-            TxHeader.RTR = CAN_RTR_DATA;   // Sending actual data back
-            TxHeader.IDE = CAN_ID_STD;
-            TxHeader.DLC = 8;              // 4 bytes payload
-            TxHeader.TransmitGlobalTime = DISABLE;
+void magsReadStart();
+bool magsRequested = false;
 
-            displayValue = magsManager.fps;
-            mx = magsManager.mags[0].x;
-            my = magsManager.mags[0].y;
-            mz = magsManager.mags[0].z;
+void HAL_CAN_RxFifo0MsgPendingCallback(CAN_HandleTypeDef *hcan)
+{
+    if (HAL_CAN_GetRxMessage(hcan, CAN_RX_FIFO0, &rxHeader, rxData) == HAL_OK) {
+        if (rxHeader.StdId == CAN_DATA_REQUEST_ALL) {
+            on(LED);
+            canRequestId = fromBuf2u16(rxData);
 
-            // Example sensor payload (e.g., 0xDE, 0xAD, 0xBE, 0xEF)
-            toBuf(TxData, displayValue);
-            toBuf(TxData + 2, mx);
-            toBuf(TxData + 4, my);
-            toBuf(TxData + 6, mz);
-
-            HAL_CAN_AddTxMessage(hcan, &TxHeader, TxData, &TxMailbox);
+            onCanRequested();
         }
     }
 }
 
 void canTimer()
 {
+    routineTick(routine);
 }
+
+///////////////////////
+static void canStart();
+static void canWaitMagsReceived();
 
 void canInit()
 {
     CAN_Slave_Init();
+
+    routineReset(routine);
+    //routineNext(routine, canStart);
 }
 
 void canLoop()
 {
-    //if (data_received_flag) {
-    //    data_received_flag = 0;
-    //    toggle(LED);
+    routineRun(routine);
+}
+
+static void canStart()
+{
+    routineSetNextTimeout(routine, canWaitMagsReceived, 1, 100);
+}
+
+static void testResponse()
+{
+    magsRequested = false;
+
+    txHeader.StdId = CAN_DATA_RESPONSE;
+    txHeader.ExtId = 0;
+    txHeader.RTR = CAN_RTR_DATA;
+    txHeader.IDE = CAN_ID_STD;
+    txHeader.DLC = 8;
+    txHeader.TransmitGlobalTime = DISABLE;
+
+    toBuf(txData, canRequestId);
+    toBuf(txData + 2, mx);
+    toBuf(txData + 4, my);
+    toBuf(txData + 6, mz);
+
+    if (HAL_CAN_AddTxMessage(&MAGS_CAN, &txHeader, txData, &txMailbox) == HAL_OK) {
+        mx++;
+        my++;
+        mz++;
+
+        off(LED);
+        routineFinish(routine);
+    }
+}
+
+static void onCanRequested()
+{
+    routineSetNext(routine, testResponse, 10);
+    return;
+
+    //if (magsManager.currentfun == 0) {
+    //    magsRequested = true;
+    //    magsReadStart();
+    //    routineSetNextTimeout(routine, canWaitMagsReceived, 1, 100);
     //}
+}
+
+static void canWaitMagsReceived()
+{
+    displayValue = magsManager.fps;
+    mx = magsManager.mags[0].x;
+    my = magsManager.mags[0].y;
+    mz = magsManager.mags[0].z;
+
+    if (magsRequested && MagsManager::isAllMagsDataReady()) {
+        magsRequested = false;
+
+        txHeader.StdId = CAN_DATA_RESPONSE;
+        txHeader.ExtId = 0;
+        txHeader.RTR = CAN_RTR_DATA;
+        txHeader.IDE = CAN_ID_STD;
+        txHeader.DLC = 8;
+        txHeader.TransmitGlobalTime = DISABLE;
+
+        toBuf(txData, displayValue);
+        toBuf(txData + 2, mx);
+        toBuf(txData + 4, my);
+        toBuf(txData + 6, mz);
+
+        HAL_CAN_AddTxMessage(&MAGS_CAN, &txHeader, txData, &txMailbox);
+    }
+    else if (routineIsTimeout(routine)) {
+        ++timeoutCounter;
+
+        if (magsManager.currentfun == 0) {
+            magsReadStart();
+            canStart();
+            return;
+        }
+        else {
+            routineSetNextTimeout(routine, canWaitMagsReceived, 1, 100);
+        }
+    }
 }
 
 #endif

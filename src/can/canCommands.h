@@ -1,0 +1,9 @@
+#ifndef __CAN_COMMANDS_H__
+#define __CAN_COMMANDS_H__
+
+#define CAN_DATA_REQUEST_ALL 0x100
+#define CAN_DATA_RESPONSE    0x101
+#define CAN_DATA_RESPONSE_MIN 0x101
+#define CAN_DATA_RESPONSE_MAX 0x110
+
+#endif

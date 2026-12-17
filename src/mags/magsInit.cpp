@@ -27,8 +27,7 @@ void magsInitRestart()
 static void magsInitMagNext()
 {
     if (MagsManager::magNext()) {
-        routineNextWait(routine, magsInitSendRevId, 10);
-        routineSetTimeout(routine, 200);
+        routineSetNextTimeout(routine, magsInitSendRevId, 10, 200);
     }
     else {
         routineNext(routine, magsInitFinished);
@@ -47,6 +46,9 @@ void magsInitSendRevId()
 
         if (interface.isError())
             interface.resetError();
+    }
+    else {
+        routineNextWait(routine, magsInitSendRevId, 10);
     }
 }
 

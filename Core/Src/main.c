@@ -99,7 +99,6 @@ int main(void)
   /* USER CODE BEGIN 2 */
 
     HAL_TIM_Base_Start_IT(&htim2);
-    HAL_TIM_Base_Start(&htim2);
 
     appInit();
   /* USER CODE END 2 */

@@ -24,6 +24,7 @@ static void readNext();
 static void read();
 static void onMagDataReceived();
 static void magDataReceiveTimeoutCheck();
+static void readFinished();
 
 static void onRxUnknown()
 {
@@ -164,8 +165,10 @@ static void readNext()
 
         if (MagsManager::hasAnyMagsUnavailable)
             routineNext(routine, magsInitRestart);
-        else
-            routineNext(routine, magsReadStart);
+        else {
+            routineNext(routine, readFinished);
+            //routineNext(routine, magsReadStart);
+        }
     }
 }
 
@@ -192,9 +195,6 @@ static long makeLongFrom24(unsigned char b2, unsigned char b1, unsigned char b0)
 }
 
 // rx intrupt
-long x[1024] = {0};
-int idx = 0;
-
 static void onMagDataReceived()
 {
     interface.onRxCplt = onRxUnknown;
@@ -205,18 +205,12 @@ static void onMagDataReceived()
     const long my = makeLongFrom24(buf[3], buf[4], buf[5]);
     const long mz = makeLongFrom24(buf[6], buf[7], buf[8]);
 
-    if (MagsManager::mag->address == (0x20 << 1)) {
-        x[idx] = mx;
-        ++idx;
-        idx = idx & (1024-1);
-    }
-
     MagsManager::mag->x = mx;
     MagsManager::mag->y = my;
     MagsManager::mag->z = mz;
 
 
-    toggle(LED);
+    //toggle(LED);
     //magsLogger.addMag(MagsManager::magIdx, TimeUtils::getTime(), mx, my, mz);
 
     //MagsManager::mag->received = true;
@@ -237,4 +231,10 @@ static void magDataReceiveTimeoutCheck()
 
         routineNext(routine, readNext);
     }
+}
+
+static void readFinished()
+{
+    //routineNext(routine, magsReadStart);
+    routineFinish(routine);
 }

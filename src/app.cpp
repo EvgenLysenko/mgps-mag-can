@@ -77,14 +77,17 @@ void appInit()
 void appLoop()
 {
     if (counter >= 1000) {
-        off(LED);
+        //off(LED);
         counter = 0;
     }
     else if (counter >= 900) {
-        on(LED);
+        //on(LED);
     }
 
+#ifndef MGPS_CAN_MASTER
     magsManager.loop();
+#endif
+
     routineRun(&display.routine);
     canLoop();
 }

@@ -1,7 +1,7 @@
 #include "routine.h"
 #include "main.h"
 
-#define ms2Ticks(ms) (uint16_t)((ms * (ROUTINE_TIM_FREQUENCY / (ROUTINE_TIM_PSC + 1) / (ROUTINE_TIM_PERIOD + 1))) / 1024)
+#define ms2Ticks(ms) (uint16_t)((ms * (ROUTINE_TIM_FREQUENCY / (ROUTINE_TIM_PSC + 1) / (ROUTINE_TIM_PERIOD + 1))) / 1000)
 
 typedef void (*Fun)();
 

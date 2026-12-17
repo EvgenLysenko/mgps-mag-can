@@ -1,10 +1,13 @@
 #include "display.h"
 #include <string.h>
 
-uint16_t displayValue;
+bool drawing = false;
+uint16_t displayValue = 0;
 int16_t mx = 0;
 int16_t my = 0;
 int16_t mz = 0;
+uint16_t timeoutCounter = 0;
+uint16_t errorCounter = 0;
 
 typedef unsigned char u8;
 typedef short s16;
@@ -67,14 +70,20 @@ static Routine* const routine = &display.routine;
 static void displayDrawPage();
 static void displayDrawFinish();
 
-static void drawWeight();
-static void drawBattaryVoltage();
+static void drawValue();
+static void drawTimeout();
+static void drawMx();
+static void drawMy();
+static void drawMz();
+static void drawCanErrors();
 
 static uint8_t curX = 0;
 static uint8_t curY = 0;
 
 void displayDrawStart()
 {
+    drawing = true;
+
     routineNext(routine, displayDrawPage);
 }
 
@@ -102,38 +111,37 @@ static void displayDrawPage()
         //display.pageBuf[i] = 0;
     }
 
-    routineNextWait(routine, drawWeight, 2);
+    routineNextWait(routine, drawValue, 2);
 }
 
-static void drawWeight()
-{
-    //displayDrawString(20, 2, "mgps", 4, &Font_16x26, 1);
-
-    routineNextWait(routine, drawBattaryVoltage, 2);
-}
-
-static void drawMz()
+static void drawValue()
 {
     char str[10] = { 0 };
 
-    int length = format_s32(str, mz);
-    displayDrawString(Font_7x10.width * 2 *  4 + 1, Font_11x18.height, str, length, &Font_7x10, 1);
+    int length = format_s32(str, displayValue);
+    displayDrawString(0, 0, str, length, &Font_11x18, 1);
 
-    displaySetPixel(curX, curY, 1);
-
-    routineNextWait(routine, displayDrawFinish, 2);
+    routineNextWait(routine, drawTimeout, 2);
 }
 
-static void drawMy()
+static void drawTimeout()
 {
     char str[10] = { 0 };
 
-    int length = format_s32(str, my);
-    displayDrawString(Font_7x10.width * 4 + 1, Font_11x18.height, str, length, &Font_7x10, 1);
+    int length = format_s32(str, timeoutCounter);
+    displayDrawString(Font_11x18.width * 5, 0, str, length, &Font_7x10, 1);
 
-    displaySetPixel(curX, curY, 1);
+    routineNextWait(routine, drawCanErrors, 2);
+}
 
-    routineNextWait(routine, drawMz, 2);
+static void drawCanErrors()
+{
+    char str[10] = { 0 };
+
+    int length = format_s32(str, errorCounter);
+    displayDrawString(Font_11x18.width * 5 + Font_7x10.width * 5 + 1, 0, str, length, &Font_7x10, 1);
+
+    routineNextWait(routine, drawMx, 2);
 }
 
 static void drawMx()
@@ -143,24 +151,34 @@ static void drawMx()
     int length = format_s32(str, mx);
     displayDrawString(0, Font_11x18.height, str, length, &Font_7x10, 1);
 
-    displaySetPixel(curX, curY, 1);
-
     routineNextWait(routine, drawMy, 2);
 }
 
-static void drawBattaryVoltage()
+static void drawMy()
 {
     char str[10] = { 0 };
 
-    int length = format_s32(str, displayValue);
-    displayDrawString(5, 0, str, length, &Font_11x18, 1);
+    int length = format_s32(str, my);
+    displayDrawString(Font_7x10.width * 6 + 1, Font_11x18.height, str, length, &Font_7x10, 1);
 
-    displaySetPixel(curX, curY, 1);
+    routineNextWait(routine, drawMz, 2);
+}
 
-    routineNextWait(routine, drawMx, 2);
+static void drawMz()
+{
+    char str[10] = { 0 };
+
+    int length = format_s32(str, mz);
+    displayDrawString(Font_7x10.width * 2 *  6 + 1, Font_11x18.height, str, length, &Font_7x10, 1);
+
+    routineNextWait(routine, displayDrawFinish, 2);
 }
 
 static void displayDrawFinish()
 {
+    drawing = false;
+
+    displaySetPixel(curX, curY, 1);
+
     routineNextWait(routine, displayWriteStart, 2);
 }

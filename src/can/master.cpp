@@ -1,24 +1,40 @@
 #include "board.h"
 #include "can.h"
+#include "canCommands.h"
+#include "common/routine.h"
 
 #ifdef MGPS_CAN_MASTER
+
+Routine canRoutine;
+Routine* const routine = &canRoutine;
+
+uint16_t canRequestId = 0;
+
+void canInit();
+
+static void canWaitResponses();
+static void canStart();
+static void canRequest();
+static void canWaitResponses();
 
 extern uint16_t displayValue;
 extern int16_t mx;
 extern int16_t my;
 extern int16_t mz;
+extern uint16_t timeoutCounter;
+extern uint16_t errorCounter;
 
 extern uint16_t canDataCounter;
-//extern uint16_t canDataFps;
 
 /* USER CODE BEGIN PV */
-static CAN_TxHeaderTypeDef TxHeader;
-static uint32_t TxMailbox;
+static CAN_TxHeaderTypeDef txHeader;
+static uint8_t txData[8];
+static uint32_t txMailbox;
 
-static CAN_RxHeaderTypeDef RxHeader;
-static uint8_t RxData[8];
+static CAN_RxHeaderTypeDef rxHeader;
+static uint8_t rxData[8];
 
-volatile uint8_t data_received_flag = 0;
+uint16_t data_received_flag = 0;
 
 void CAN_Master_Init(void) {
     // 1. Configure Filter to accept reply ID 0x101
@@ -26,9 +42,9 @@ void CAN_Master_Init(void) {
     sFilterConfig.FilterBank = 0;
     sFilterConfig.FilterMode = CAN_FILTERMODE_IDMASK;
     sFilterConfig.FilterScale = CAN_FILTERSCALE_32BIT;
-    sFilterConfig.FilterIdHigh = (0x201 << 5);
+    sFilterConfig.FilterIdHigh = (0x100 << 5);
     sFilterConfig.FilterIdLow = 0x0000;
-    sFilterConfig.FilterMaskIdHigh = (0x7FF << 5);
+    sFilterConfig.FilterMaskIdHigh = (0x7F8 << 5);
     sFilterConfig.FilterMaskIdLow = 0x0000;
     sFilterConfig.FilterFIFOAssignment = CAN_RX_FIFO0;
     sFilterConfig.FilterActivation = ENABLE;
@@ -46,27 +62,20 @@ void CAN_Master_Init(void) {
     }
 }
 
-void Request_Slave_Data(uint32_t slave_id) {
-    TxHeader.StdId = slave_id;
-    TxHeader.ExtId = 0;
-    TxHeader.RTR = CAN_RTR_REMOTE; // <--- Marks this frame as a DATA REQUEST
-    TxHeader.IDE = CAN_ID_STD;
-    TxHeader.DLC = 8;              // Expected number of bytes from slave
-    TxHeader.TransmitGlobalTime = DISABLE;
-
-    // Dummy pointer (NULL or empty array) since Remote Frames carry 0 data bytes
-    uint8_t dummy[8] = {0};
-    HAL_CAN_AddTxMessage(&hcan, &TxHeader, dummy, &TxMailbox);
-}
-
-static inline unsigned char toFirst(const uint16_t value)
+static inline unsigned char toFirst(const int16_t value)
 {
     return (unsigned char)(value & 0x00FF);
 }
 
-static inline unsigned char toSecond(const uint16_t value)
+static inline unsigned char toSecond(const int16_t value)
 {
     return (unsigned char)((value & 0xFF00) >> 8);
+}
+
+static inline void toBuf(unsigned char* buf, const int16_t value)
+{
+    buf[0] = toFirst(value);
+    buf[1] = toSecond(value);
 }
 
 static inline int16_t fromBuf2i16(const unsigned char* buf)
@@ -74,51 +83,129 @@ static inline int16_t fromBuf2i16(const unsigned char* buf)
     return (int16_t)(buf[0] | (buf[1] << 8));
 }
 
+static inline uint16_t fromBuf2u16(const unsigned char* buf)
+{
+    return (uint16_t)(buf[0] | (buf[1] << 8));
+}
+
+HAL_StatusTypeDef Request_Slave_Data(uint32_t slave_id)
+{
+    ++canRequestId;
+
+    txHeader.StdId = slave_id;
+    txHeader.ExtId = 0;
+    txHeader.RTR = CAN_RTR_DATA;
+    txHeader.IDE = CAN_ID_STD;
+    txHeader.DLC = 2;
+    txHeader.TransmitGlobalTime = DISABLE;
+
+    toBuf(txData, canRequestId);
+
+    return HAL_CAN_AddTxMessage(&hcan, &txHeader, txData, &txMailbox);
+}
+
 // Interrupt Callback: Fires when Slave replies with Data Frame
-void HAL_CAN_RxFifo0MsgPendingCallback(CAN_HandleTypeDef *hcan) {
-    if (HAL_CAN_GetRxMessage(hcan, CAN_RX_FIFO0, &RxHeader, RxData) == HAL_OK) {
-        if (RxHeader.StdId == 0x201 && RxHeader.RTR == CAN_RTR_DATA) {
-            // RxData[0..3] now holds {0xDE, 0xAD, 0xBE, 0xEF}
-            data_received_flag = 1;
+void HAL_CAN_RxFifo0MsgPendingCallback(CAN_HandleTypeDef *hcan)
+{
+    while (HAL_CAN_GetRxFifoFillLevel(hcan, CAN_RX_FIFO0) > 0) {
+        if (HAL_CAN_GetRxMessage(hcan, CAN_RX_FIFO0, &rxHeader, rxData) == HAL_OK) {
+            if (rxHeader.StdId >= CAN_DATA_RESPONSE_MIN && rxHeader.StdId <= CAN_DATA_RESPONSE_MAX && rxHeader.RTR == CAN_RTR_DATA) {
+                //uint8_t slaveId = rxHeader.StdId - CAN_DATA_RESPONSE;
 
-            mx = fromBuf2i16(RxData + 2);
-            my = fromBuf2i16(RxData + 4);
-            mz = fromBuf2i16(RxData + 6);
+                uint16_t requestId = fromBuf2u16(rxData);
+                mx = fromBuf2i16(rxData + 2);
+                my = fromBuf2i16(rxData + 4);
+                mz = fromBuf2i16(rxData + 6);
 
-            ++canDataCounter;
+                if (routine->currentfun == canWaitResponses || routine->currentfun == canRequest) {
+                    data_received_flag = rxHeader.StdId;
+                    ++canDataCounter;
+                    off(LED);
+
+                    if (requestId != canRequestId) {
+                        ++errorCounter;
+                    }
+                }
+                else {
+                    ++errorCounter;
+                }
+            }
+            else {
+                ++errorCounter;
+            }
+        }
+        else {
+            ++errorCounter;
         }
     }
 }
 
 void HAL_CAN_ErrorCallback(CAN_HandleTypeDef *hcan)
 {
-    data_received_flag = 2;
+    ++errorCounter;
+
+    routineSetNext(routine, canInit, 1000);
 }
-
-
-static uint32_t counter = 0;
 
 void canTimer()
 {
-    ++counter;
+    routineTick(routine);
 }
+
+///////////////////////
 
 void canInit()
 {
     CAN_Master_Init();
+
+    data_received_flag = 0;
+
+    routineReset(routine);
+    routineSetNext(routine, canStart, 250);
 }
 
 void canLoop()
 {
-    if (counter >= 10) {
-        toggle(LED);
-        counter = 0;
-        Request_Slave_Data(0x101);
-    }
+    routineRun(routine);
+}
 
-    if (data_received_flag) {
+static void canStart()
+{
+    routineNextTimeout(routine, canRequest, 100);
+}
+
+static void canRestart()
+{
+    data_received_flag = 0;
+
+    routineReset(routine);
+    routineNext(routine, canStart);
+}
+
+static void canRequest()
+{
+    if (Request_Slave_Data(CAN_DATA_REQUEST_ALL) == HAL_OK) {
+        on(LED);
         data_received_flag = 0;
-        toggle(LED);
+        routineSetNextTimeout(routine, canWaitResponses, 1, 100);
+    }
+    else if (routineIsTimeout(routine)) {
+        ++timeoutCounter;
+
+        routineNextTimeout(routine, canRequest, 100);
+    }
+}
+
+static void canWaitResponses()
+{
+    if (data_received_flag >= CAN_DATA_RESPONSE_MIN && data_received_flag <= CAN_DATA_RESPONSE_MAX) {
+        data_received_flag = 0;
+        routineNext(routine, canRequest);
+    }
+    else if (routineIsTimeout(routine)) {
+        ++timeoutCounter;
+
+        routineNext(routine, canRestart);
     }
 }
 
