@@ -235,6 +235,7 @@ static void magDataReceiveTimeoutCheck()
 
 static void readFinished()
 {
+    off(LED);
     //routineNext(routine, magsReadStart);
     routineFinish(routine);
 }

@@ -104,6 +104,11 @@ HAL_StatusTypeDef Request_Slave_Data(uint32_t slave_id)
     return HAL_CAN_AddTxMessage(&hcan, &txHeader, txData, &txMailbox);
 }
 
+static HAL_StatusTypeDef rerequest()
+{
+    return HAL_CAN_AddTxMessage(&hcan, &txHeader, txData, &txMailbox);
+}
+
 // Interrupt Callback: Fires when Slave replies with Data Frame
 void HAL_CAN_RxFifo0MsgPendingCallback(CAN_HandleTypeDef *hcan)
 {
@@ -184,9 +189,12 @@ static void canRestart()
 
 static void canRequest()
 {
-    if (Request_Slave_Data(CAN_DATA_REQUEST_ALL) == HAL_OK) {
+    HAL_StatusTypeDef result = HAL_OK;
+
+    if ((result = Request_Slave_Data(CAN_DATA_REQUEST_ALL)) == HAL_OK) {
         on(LED);
         data_received_flag = 0;
+        //result = rerequest();
         routineSetNextTimeout(routine, canWaitResponses, 1, 100);
     }
     else if (routineIsTimeout(routine)) {
