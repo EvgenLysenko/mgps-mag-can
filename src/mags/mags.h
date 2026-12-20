@@ -3,7 +3,7 @@
 
 #include "common/routine.h"
 
-#define MAGS_SIZE 2
+#define MAGS_SIZE 1
 
 typedef struct MagVector
 {

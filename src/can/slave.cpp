@@ -16,6 +16,14 @@ extern int16_t my;
 extern int16_t mz;
 extern uint16_t timeoutCounter;
 extern uint16_t errorCounter;
+extern uint16_t magsInterval;
+
+
+extern "C" {
+uint32_t getTime();
+}
+
+uint32_t startMagTime = 0;
 
 /* USER CODE BEGIN PV */
 static CAN_RxHeaderTypeDef rxHeader;
@@ -27,6 +35,7 @@ static uint32_t txMailbox;
 /* USER CODE END PV */
 
 static uint16_t timouts[5] = {0};
+static uint16_t error[5] = {0};
 
 static void onCanRequested();
 
@@ -93,11 +102,18 @@ void HAL_CAN_RxFifo0MsgPendingCallback(CAN_HandleTypeDef *hcan)
             const uint16_t requestId = fromBuf2u16(rxData);
 
             if (canRequestId == requestId) {
+                ++error[1];
+                ++errorCounter;
+            }
+            else if ((canRequestId + 1) < requestId) {
+                ++error[2];
                 ++errorCounter;
             }
             else {
                 onCanRequested();
             }
+
+            canRequestId = requestId;
         }
     }
 }
@@ -180,12 +196,14 @@ static void onCanRequested()
 
     if (magsManager.currentfun == 0) {
         on(LED);
+        startMagTime = getTime();
         magsRequested = true;
         magsReadStart();
         //routineSetNextTimeout(routine, canWaitMagsReceived, 1, 100);
     }
     else {
         ++errorCounter;
+        ++error[0];
         //routineSetNext(routine, onCanRequested, 1);
     }
 }
@@ -198,28 +216,34 @@ static void canWaitMagsReceived()
     mz = magsManager.mags[0].z;
 
     if (magsRequested && MagsManager::isAllMagsDataReady()) {
-        //off(LED);
-
-        txHeader.StdId = CAN_DATA_RESPONSE;
-        txHeader.ExtId = 0;
-        txHeader.RTR = CAN_RTR_DATA;
-        txHeader.IDE = CAN_ID_STD;
-        txHeader.DLC = 8;
-        txHeader.TransmitGlobalTime = DISABLE;
-
-        toBuf(txData, canRequestId);
-        toBuf(txData + 2, mx);
-        toBuf(txData + 4, my);
-        toBuf(txData + 6, mz);
-
-        if (HAL_CAN_AddTxMessage(&MAGS_CAN, &txHeader, txData, &txMailbox) == HAL_OK) {
-            MagsManager::setAllDataReady(false);
-            magsRequested = false;
+        if (magsManager.currentfun == 0) {
             //off(LED);
-            if (magsManager.currentfun != 0) {
-                ++errorCounter;
+            const uint32_t endMagTime = getTime();
+
+            magsInterval = endMagTime - startMagTime;
+
+            txHeader.StdId = CAN_DATA_RESPONSE;
+            txHeader.ExtId = 0;
+            txHeader.RTR = CAN_RTR_DATA;
+            txHeader.IDE = CAN_ID_STD;
+            txHeader.DLC = 8;
+            txHeader.TransmitGlobalTime = DISABLE;
+
+            toBuf(txData, canRequestId);
+            toBuf(txData + 2, mx);
+            toBuf(txData + 4, my);
+            toBuf(txData + 6, mz);
+
+            if (HAL_CAN_AddTxMessage(&MAGS_CAN, &txHeader, txData, &txMailbox) == HAL_OK) {
+                MagsManager::setAllDataReady(false);
+                magsRequested = false;
+                //off(LED);
+                if (magsManager.currentfun != 0) {
+                    ++errorCounter;
+                    ++error[3];
+                }
+                routineSetNextTimeout(routine, canWaitMagsRequest, 1, 100);
             }
-            routineSetNextTimeout(routine, canWaitMagsRequest, 1, 100);
         }
     }
     else if (routineIsTimeout(routine)) {

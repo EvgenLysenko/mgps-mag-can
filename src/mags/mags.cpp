@@ -54,7 +54,7 @@ static void magsInitMag(MagsManager::Mag* mag, uint16_t address)
 static void magsInit()
 {
     magsInitMag(&MagsManager::mags[0], RM3100_ADDRESS_B << 1);
-    magsInitMag(&MagsManager::mags[1], RM3100_ADDRESS_A << 1);
+    //magsInitMag(&MagsManager::mags[1], RM3100_ADDRESS_A << 1);
 
     routineNext(&magsManager, magsInitStart);
 }

@@ -8,6 +8,7 @@ int16_t my = 0;
 int16_t mz = 0;
 uint16_t timeoutCounter = 0;
 uint16_t errorCounter = 0;
+uint16_t magsInterval = 0;
 
 typedef unsigned char u8;
 typedef short s16;
@@ -76,6 +77,7 @@ static void drawMx();
 static void drawMy();
 static void drawMz();
 static void drawCanErrors();
+static void drawInterval();
 
 static uint8_t curX = 0;
 static uint8_t curY = 0;
@@ -170,6 +172,16 @@ static void drawMz()
 
     int length = format_s32(str, mz);
     displayDrawString(Font_7x10.width * 2 *  6 + 1, Font_11x18.height, str, length, &Font_7x10, 1);
+
+    routineNextWait(routine, drawInterval, 2);
+}
+
+static void drawInterval()
+{
+    char str[10] = { 0 };
+
+    int length = format_s32(str, magsInterval);
+    displayDrawString(0, Font_11x18.height * 2, str, length, &Font_7x10, 1);
 
     routineNextWait(routine, displayDrawFinish, 2);
 }
