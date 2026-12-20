@@ -36,7 +36,13 @@ void magsReadStart()
     MagsManager::hasAnyMagsUnavailable = false;
 
     MagsManager::magBegin();
-    routineNext(routine, requestStatusNextMag);
+
+    if (MAGS_SIZE == 1) {
+        MagsManager::magNext();
+        routineNextTimeout(routine, requestSend, 200);
+    }
+    else
+        routineNext(routine, requestStatusNextMag);
 }
 
 // start poll
@@ -59,7 +65,10 @@ void requestStatusNextMag()
 static void requestSend()
 {
     if (interface.tryWriteTo8(MagsManager::getAddress(), RM3100_POLL, RM3100_POLL_X | RM3100_POLL_Y | RM3100_POLL_Z)) {
-        routineNext(routine, requestStatusNextMag);
+        if (MAGS_SIZE == 1)
+            routineNextWait(routine, statusStart, 1);
+        else
+            routineNext(routine, requestStatusNextMag);
     }
     else if (routine->isTimeout()) {
         MagsManager::hasAnyMagsUnavailable = true;
@@ -79,7 +88,12 @@ static void statusStart()
     MagsManager::setAllDataReady(false);
     MagsManager::magBegin();
 
-    routineNext(routine, statusNextMag);
+    if (MAGS_SIZE == 1) {
+        MagsManager::magNext();
+        routineNextTimeout(routine, statusRequest, 200);
+    }
+    else
+        routineNext(routine, statusNextMag);
 }
 
 static void statusNextMag()
@@ -132,7 +146,15 @@ static void onStatusDataReceived()
 static void statusDataReceiveTimeoutCheck()
 {
     if (interface.isReceived()) {
-        statusNextMag();
+        if (MAGS_SIZE == 1) {
+            if (MagsManager::mag->dataIsReady)
+                readStart();
+            else
+                routineNextTimeout(routine, statusRequest, 200);
+
+        }
+        else
+            statusNextMag();
     }
     else if (routine->isTimeout()) {
         if (interface.isError())
@@ -152,7 +174,13 @@ static void readStart()
 {
     magsManager.time = TimeUtils::getTime();
     MagsManager::magBegin();
-    routineNext(routine, readNext);
+
+    if (MAGS_SIZE == 1) {
+        MagsManager::magNext();
+        routineNextTimeout(routine, read, 200);
+    }
+    else
+        routineNext(routine, readNext);
 }
 
 static void readNext()
@@ -219,7 +247,10 @@ static void onMagDataReceived()
 static void magDataReceiveTimeoutCheck()
 {
     if (interface.isReceived()) {
-        readNext();
+        if (MAGS_SIZE == 1)
+            readFinished();
+        else
+            readNext();
     }
     else if (routine->isTimeout()) {
         if (interface.isError())
