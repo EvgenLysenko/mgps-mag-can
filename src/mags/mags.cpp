@@ -7,6 +7,13 @@
 #define TX_SIZE 4
 #define RX_SIZE 10
 
+#ifndef MAG_ADDRESS_1
+#define MAG_ADDRESS_1   RM3100_ADDRESS_B
+#endif
+#ifndef MAG_ADDRESS_2
+#define MAG_ADDRESS_2   RM3100_ADDRESS_A
+#endif
+
 static unsigned char magsRxBuf[RX_SIZE] = { 0 };
 static unsigned char magsTxBuf[TX_SIZE] = { 0 };
 
@@ -33,9 +40,20 @@ bool MagsManager::hasAnyMagsUnavailable = false;
 
 static void magsInit();
 
+static void magsInitMag(MagsManager::Mag* mag, uint16_t address)
+{
+    mag->address = address;
+    mag->available = false;
+}
+
 void MagsManager::init()
 {
     MagsManager::initIsFinished = false;
+
+    if (MAGS_SIZE > 0)
+        magsInitMag(&MagsManager::mags[0], MAG_ADDRESS_1 << 1);
+    if (MAGS_SIZE > 1)
+        magsInitMag(&MagsManager::mags[1], MAG_ADDRESS_2 << 1);
 
     routineNext(this, magsInit);
 }
@@ -45,19 +63,8 @@ void MagsManager::loop()
     routineRun(this);
 }
 
-static void magsInitMag(MagsManager::Mag* mag, uint16_t address)
-{
-    mag->address = address;
-    mag->available = false;
-}
-
 static void magsInit()
 {
-    if (MAGS_SIZE > 0)
-        magsInitMag(&MagsManager::mags[0], RM3100_ADDRESS_B << 1);
-    if (MAGS_SIZE > 1)
-        magsInitMag(&MagsManager::mags[1], RM3100_ADDRESS_A << 1);
-
     routineNext(&magsManager, magsInitStart);
 }
 

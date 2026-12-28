@@ -5,6 +5,14 @@
 
 #ifdef MGPS_CAN_SLAVE
 
+#ifndef CAN_SLAVE_ID
+#if MGPS_CAN_SLAVE > 0 && MGPS_CAN_SLAVE < 10
+#define CAN_SLAVE_ID MGPS_CAN_SLAVE
+#else
+#define CAN_SLAVE_ID CAN_DATA_RESPONSE_MIN
+#endif
+#endif
+
 Routine canRoutine;
 Routine* const routine = &canRoutine;
 
@@ -17,6 +25,8 @@ extern int16_t mz;
 extern uint16_t timeoutCounter;
 extern uint16_t errorCounter;
 extern uint16_t magsInterval;
+extern uint8_t canId;
+extern uint8_t magAddress;
 
 
 extern "C" {
@@ -132,6 +142,9 @@ void canInit()
 {
     CAN_Slave_Init();
 
+    canId = CAN_SLAVE_ID;
+    magAddress = magsManager.mags[0].address >> 1;
+
     routineReset(routine);
     routineNext(routine, canStart);
 }
@@ -222,7 +235,7 @@ static void canWaitMagsReceived()
 
             magsInterval = endMagTime - startMagTime;
 
-            txHeader.StdId = CAN_DATA_RESPONSE;
+            txHeader.StdId = CAN_DATA_RESPONSE_BASE + CAN_SLAVE_ID;
             txHeader.ExtId = 0;
             txHeader.RTR = CAN_RTR_DATA;
             txHeader.IDE = CAN_ID_STD;

@@ -9,6 +9,8 @@ int16_t mz = 0;
 uint16_t timeoutCounter = 0;
 uint16_t errorCounter = 0;
 uint16_t magsInterval = 0;
+uint8_t canId = 0;
+uint8_t magAddress = 0;
 
 typedef unsigned char u8;
 typedef short s16;
@@ -78,6 +80,8 @@ static void drawMy();
 static void drawMz();
 static void drawCanErrors();
 static void drawInterval();
+static void drawCanId();
+static void drawMagAddress();
 
 static uint8_t curX = 0;
 static uint8_t curY = 0;
@@ -182,6 +186,26 @@ static void drawInterval()
 
     int length = format_s32(str, magsInterval);
     displayDrawString(0, Font_11x18.height * 2, str, length, &Font_7x10, 1);
+
+    routineNextWait(routine, drawCanId, 2);
+}
+
+static void drawCanId()
+{
+    char str[10] = { 0 };
+
+    int length = format_s32(str, canId);
+    displayDrawString(0, Font_11x18.height * 3, str, length, &Font_7x10, 1);
+
+    routineNextWait(routine, drawMagAddress, 2);
+}
+
+static void drawMagAddress()
+{
+    char str[10] = { 0 };
+
+    int length = format_s32(str, magAddress);
+    displayDrawString(Font_11x18.width * 2, Font_11x18.height * 3, str, length, &Font_7x10, 1);
 
     routineNextWait(routine, displayDrawFinish, 2);
 }
