@@ -93,6 +93,9 @@ void HAL_CAN_MspInit(CAN_HandleTypeDef* canHandle)
     HAL_NVIC_EnableIRQ(CAN1_SCE_IRQn);
   /* USER CODE BEGIN CAN1_MspInit 1 */
 
+    // Wake up CAN peripheral before HAL_CAN_Init() sets INRQ
+    CLEAR_BIT(canHandle->Instance->MCR, CAN_MCR_SLEEP);
+
   /* USER CODE END CAN1_MspInit 1 */
   }
 }
